@@ -1,0 +1,17 @@
+{
+  "name": "Lumair",
+  "short_name": "Lumair",
+  "description": "Premium Air Quality Index monitor — browser + Android",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#05070A",
+  "theme_color": "#05070A",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

@@ -1,0 +1,150 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 700" font-family="Inter, sans-serif">
+  <defs>
+    <style>
+      .pin    { font-size: 10px; fill: #444; }
+      .title  { font-size: 22px; font-weight: 700; fill: #1d3557; }
+      .blk    { fill: #0d1b2a; stroke: #000; }
+      .green  { fill: #2a9d8f; stroke: #1a6b62; }
+      .purple { fill: #9d4edd; stroke: #6a1b9a; }
+      .brown  { fill: #bc6c25; stroke: #7c4818; }
+      .teal   { fill: #264653; stroke: #102a30; }
+      .led    { fill: #9e2a2b; stroke: #5a1819; }
+      .res    { fill: #e9c46a; stroke: #aa843e; }
+    </style>
+  </defs>
+
+  <rect width="1100" height="700" fill="#f5f5f0"/>
+  <text x="550" y="40" class="title" text-anchor="middle">LumaAir — ESP32 Schematic (Pin-to-Pin)</text>
+
+  <!-- ESP32 -->
+  <g transform="translate(450,150)">
+    <rect class="blk" width="200" height="380" rx="14"/>
+    <text x="100" y="35" font-size="18" font-weight="700" fill="#fff" text-anchor="middle">ESP32</text>
+    <text x="100" y="55" font-size="11" fill="#aac" text-anchor="middle">DevKit v1</text>
+    <text x="100" y="80" font-size="10" fill="#aac" text-anchor="middle">USB</text>
+
+    <circle cx="0"   cy="120" r="6" fill="#ffd166"/><text class="pin" x="-12" y="124" text-anchor="end">5V</text>
+    <circle cx="0"   cy="155" r="6" fill="#ffd166"/><text class="pin" x="-12" y="159" text-anchor="end">GND</text>
+    <circle cx="0"   cy="190" r="6" fill="#ffd166"/><text class="pin" x="-12" y="194" text-anchor="end">3.3V</text>
+    <circle cx="0"   cy="240" r="6" fill="#ffd166"/><text class="pin" x="-12" y="244" text-anchor="end">GPIO4</text>
+    <circle cx="0"   cy="280" r="6" fill="#ffd166"/><text class="pin" x="-12" y="284" text-anchor="end">GPIO5</text>
+    <circle cx="0"   cy="320" r="6" fill="#ffd166"/><text class="pin" x="-12" y="324" text-anchor="end">GPIO34</text>
+
+    <circle cx="200" cy="160" r="6" fill="#ffd166"/><text class="pin" x="212" y="164">GPIO16 (RX2)</text>
+    <circle cx="200" cy="200" r="6" fill="#ffd166"/><text class="pin" x="212" y="204">GPIO17 (TX2)</text>
+    <circle cx="200" cy="260" r="6" fill="#ffd166"/><text class="pin" x="212" y="264">GPIO21 (SDA)</text>
+    <circle cx="200" cy="300" r="6" fill="#ffd166"/><text class="pin" x="212" y="304">GPIO22 (SCL)</text>
+  </g>
+
+  <g transform="translate(80,140)">
+    <rect class="green" width="160" height="80" rx="10"/>
+    <text x="80" y="35" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">DHT22</text>
+    <text x="80" y="54" font-size="10" fill="#fff" text-anchor="middle">AM2302 module</text>
+    <text class="pin" x="20"  y="95" text-anchor="middle">+</text>
+    <text class="pin" x="80"  y="95" text-anchor="middle">OUT</text>
+    <text class="pin" x="140" y="95" text-anchor="middle">−</text>
+  </g>
+
+  <g transform="translate(80,290)">
+    <rect class="purple" width="160" height="80" rx="10"/>
+    <text x="80" y="35" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">BMP180</text>
+    <text x="80" y="54" font-size="10" fill="#fff" text-anchor="middle">I²C · 0x77</text>
+    <text class="pin" x="22"  y="95" text-anchor="middle">VCC</text>
+    <text class="pin" x="62"  y="95" text-anchor="middle">GND</text>
+    <text class="pin" x="100" y="95" text-anchor="middle">SDA</text>
+    <text class="pin" x="138" y="95" text-anchor="middle">SCL</text>
+  </g>
+
+  <g transform="translate(80,440)">
+    <rect class="brown" width="160" height="80" rx="10"/>
+    <text x="80" y="35" font-size="15" font-weight="700" fill="#fff" text-anchor="middle">MQ-135</text>
+    <text x="80" y="54" font-size="10" fill="#fff" text-anchor="middle">VOC sensor</text>
+    <text class="pin" x="22"  y="95" text-anchor="middle">VCC</text>
+    <text class="pin" x="80"  y="95" text-anchor="middle">GND</text>
+    <text class="pin" x="138" y="95" text-anchor="middle">AOUT</text>
+  </g>
+
+  <!-- voltage divider -->
+  <g transform="translate(310,460)">
+    <rect class="res" width="50" height="16" rx="3"/><text x="25" y="12" font-size="9" text-anchor="middle">10kΩ</text>
+    <rect class="res" y="30" width="50" height="16" rx="3"/><text x="25" y="42" font-size="9" text-anchor="middle">10kΩ</text>
+    <text x="25" y="65" font-size="9" fill="#444" text-anchor="middle" font-style="italic">divider</text>
+  </g>
+
+  <g transform="translate(820,160)">
+    <rect class="teal" width="220" height="100" rx="10"/>
+    <text x="110" y="40" font-size="16" font-weight="700" fill="#fff" text-anchor="middle">PMS5003</text>
+    <text x="110" y="60" font-size="10" fill="#fff" text-anchor="middle">Particle sensor · JST cable</text>
+    <text class="pin" x="35"  y="120" text-anchor="middle">5V</text>
+    <text class="pin" x="85"  y="120" text-anchor="middle">GND</text>
+    <text class="pin" x="140" y="120" text-anchor="middle">TX</text>
+    <text class="pin" x="195" y="120" text-anchor="middle">RX</text>
+  </g>
+
+  <g transform="translate(870,440)">
+    <rect class="led" width="100" height="80" rx="10"/>
+    <text x="50" y="35" font-size="14" font-weight="700" fill="#fff" text-anchor="middle">LED</text>
+    <text x="50" y="54" font-size="10" fill="#fff" text-anchor="middle">Alert</text>
+    <text class="pin" x="50" y="-10" text-anchor="middle">+ (anode)</text>
+    <text class="pin" x="50" y="100" text-anchor="middle">− (cathode)</text>
+  </g>
+
+  <g transform="translate(770,420)">
+    <rect class="res" width="60" height="20" rx="3"/>
+    <text x="30" y="14" font-size="11" text-anchor="middle">220 Ω</text>
+  </g>
+
+  <!-- WIRES -->
+  <path d="M 100 240 L 100 270 L 450 270" fill="none" stroke="#d62828" stroke-width="2.5"/>
+  <text x="210" y="263" font-size="10" fill="#d62828">5 V</text>
+  <path d="M 160 240 L 160 390 L 450 390" fill="none" stroke="#fcbf49" stroke-width="2.5"/>
+  <text x="210" y="383" font-size="10" fill="#a07a14">GPIO4 (data)</text>
+  <path d="M 220 240 L 220 305 L 450 305" fill="none" stroke="#1d3557" stroke-width="2.5"/>
+  <text x="290" y="298" font-size="10" fill="#1d3557">GND</text>
+
+  <path d="M 102 390 L 102 340 L 450 340" fill="none" stroke="#f77f00" stroke-width="2.5"/>
+  <text x="280" y="333" font-size="10" fill="#a05500">3.3 V</text>
+  <path d="M 142 390 L 142 312 L 450 312" fill="none" stroke="#1d3557" stroke-width="2.5"/>
+  <path d="M 180 390 L 180 410 L 650 410" fill="none" stroke="#06a77d" stroke-width="2.5"/>
+  <text x="370" y="404" font-size="10" fill="#06a77d">SDA → GPIO21</text>
+  <path d="M 218 390 L 218 450 L 650 450" fill="none" stroke="#a86a3d" stroke-width="2.5"/>
+  <text x="370" y="442" font-size="10" fill="#a86a3d">SCL → GPIO22</text>
+
+  <path d="M 102 540 L 60 540 L 60 270 L 450 270" fill="none" stroke="#d62828" stroke-width="2"/>
+  <path d="M 160 540 L 160 320 L 450 320" fill="none" stroke="#1d3557" stroke-width="2"/>
+  <path d="M 218 540 L 280 540 L 280 470 L 310 470" fill="none" stroke="#7209b7" stroke-width="2.5"/>
+  <path d="M 360 478 L 450 478 L 450 470" fill="none" stroke="#7209b7" stroke-width="2.5"/>
+  <text x="380" y="471" font-size="10" fill="#7209b7">GPIO34 (ADC)</text>
+  <path d="M 335 506 L 335 580 L 450 580 L 450 305" fill="none" stroke="#1d3557" stroke-width="1.5"/>
+
+  <path d="M 855 260 L 855 100 L 480 100 L 480 270" fill="none" stroke="#d62828" stroke-width="2.5"/>
+  <path d="M 905 260 L 905 110 L 510 110 L 510 305" fill="none" stroke="#1d3557" stroke-width="2.5"/>
+  <path d="M 960 260 L 960 310 L 650 310" fill="none" stroke="#0077b6" stroke-width="2.5"/>
+  <text x="780" y="304" font-size="10" fill="#0077b6">PMS TX → RX2</text>
+  <path d="M 1015 260 L 1015 350 L 650 350" fill="none" stroke="#588157" stroke-width="2.5"/>
+  <text x="780" y="344" font-size="10" fill="#588157">PMS RX ← TX2</text>
+
+  <path d="M 650 430 L 770 430" fill="none" stroke="#6c757d" stroke-width="2.5"/>
+  <path d="M 830 430 L 920 430" fill="none" stroke="#6c757d" stroke-width="2.5"/>
+  <text x="700" y="423" font-size="10" fill="#6c757d">GPIO5</text>
+  <path d="M 920 540 L 920 600 L 510 600 L 510 305" fill="none" stroke="#1d3557" stroke-width="2.5"/>
+
+  <g transform="translate(40,635)">
+    <text font-size="11" font-weight="700" fill="#1d3557">LEGEND</text>
+    <line x1="80"  y1="-4" x2="105" y2="-4" stroke="#d62828" stroke-width="3"/><text x="110" y="0" font-size="10">5 V</text>
+    <line x1="150" y1="-4" x2="175" y2="-4" stroke="#f77f00" stroke-width="3"/><text x="180" y="0" font-size="10">3.3 V</text>
+    <line x1="220" y1="-4" x2="245" y2="-4" stroke="#1d3557" stroke-width="3"/><text x="250" y="0" font-size="10">GND</text>
+    <line x1="295" y1="-4" x2="320" y2="-4" stroke="#fcbf49" stroke-width="3"/><text x="325" y="0" font-size="10">DHT data</text>
+    <line x1="395" y1="-4" x2="420" y2="-4" stroke="#06a77d" stroke-width="3"/><text x="425" y="0" font-size="10">SDA</text>
+    <line x1="465" y1="-4" x2="490" y2="-4" stroke="#a86a3d" stroke-width="3"/><text x="495" y="0" font-size="10">SCL</text>
+    <line x1="535" y1="-4" x2="560" y2="-4" stroke="#7209b7" stroke-width="3"/><text x="565" y="0" font-size="10">ADC</text>
+    <line x1="605" y1="-4" x2="630" y2="-4" stroke="#0077b6" stroke-width="3"/><text x="635" y="0" font-size="10">UART RX</text>
+    <line x1="700" y1="-4" x2="725" y2="-4" stroke="#588157" stroke-width="3"/><text x="730" y="0" font-size="10">UART TX</text>
+    <line x1="800" y1="-4" x2="825" y2="-4" stroke="#6c757d" stroke-width="3"/><text x="830" y="0" font-size="10">LED ctrl</text>
+  </g>
+
+  <text x="40" y="680" font-size="10" fill="#666" font-style="italic">
+    Edit WIFI_SSID / WIFI_PASS in lumair_firmware.ino  ·  BMP180 must be on 3.3 V (never 5 V)  ·  MQ135 AO uses a 10 k / 10 k divider for ESP32 ADC safety
+  </text>
+</svg>

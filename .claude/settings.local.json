@@ -1,0 +1,26 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm init *)",
+      "Bash(npm install *)",
+      "Bash(node build.js)",
+      "Read(//c/Users/shrey/AppData/Roaming/Claude/local-agent-mode-sessions/skills-plugin/525f6bce-d27c-40d4-b767-77b00e36a907/3f3b2076-0dfc-4dfc-9875-e175ec61c325/skills/pptx/scripts/**)",
+      "Read(//c/Users/shrey/AppData/Roaming/Claude/local-agent-mode-sessions/skills-plugin/525f6bce-d27c-40d4-b767-77b00e36a907/3f3b2076-0dfc-4dfc-9875-e175ec61c325/skills/pptx/scripts/office/**)",
+      "Bash(python \"C:/Users/shrey/AppData/Roaming/Claude/local-agent-mode-sessions/skills-plugin/525f6bce-d27c-40d4-b767-77b00e36a907/3f3b2076-0dfc-4dfc-9875-e175ec61c325/skills/pptx/scripts/office/soffice.py\" --headless --convert-to pdf LumaAir_Presentation.pptx)",
+      "Bash(pip show *)",
+      "Bash(pip install *)",
+      "Bash(python qa.py)",
+      "Bash(python -m markitdown BTech_PROJECT_REPORT_II_FORMAT_25-26.doc)",
+      "Bash(python extract_doc.py)",
+      "Bash(python gen_diagrams.py)",
+      "Bash(python build_report.py)",
+      "Bash(python qa_report.py)",
+      "Bash(python qa_text.py)",
+      "PowerShell(Get-ChildItem \"$env:APPDATA\\\\Arduino15\\\\libraries\" -ErrorAction SilentlyContinue | Select-Object Name)",
+      "PowerShell(Test-Path \"$env:APPDATA\\\\Arduino15\" ; Get-ChildItem \"$env:APPDATA\\\\Arduino15\" | Select-Object Name)",
+      "Bash(python breadboard.py)",
+      "Bash(npx tsc *)",
+      "Bash(xargs grep *)"
+    ]
+  }
+}
