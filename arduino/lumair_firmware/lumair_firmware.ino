@@ -1,258 +1,125 @@
-/*
- * ============================================================
- *  LumaAir — ESP32 Firmware
- * ============================================================
- *  Board: ESP32 DevKit v1 (ESP-WROOM-32)
- *  Sensors: PMS5003, MQ135, DHT22, BMP180
- *  Actuator: Red LED on GPIO5 (via 220Ω)
- * ============================================================
- */
+#include <Adafruit_ESP8266.h>
 
-#include <Arduino.h>
-#include <Wire.h>
-#include <WiFi.h>
-#include <WebServer.h>
-#include <WebSocketsServer.h>
-#include <ESPmDNS.h>
-#include <ArduinoJson.h>
+#include <AVision_ESP8266.h>
 
+#define BLYNK_TEMPLATE_ID "TMPL3UqDiGfT7"
+#define BLYNK_TEMPLATE_NAME "Smart Green House"
+#define BLYNK_AUTH_TOKEN "Blmz14Pf2PCa_pVZZpmLjGfkfY0udeop"
+
+// #define BLYNK_PRINT Serial
+
+#include <ESP8266WiFi.h>
+#include <BlynkSimpleEsp8266.h>
 #include <DHT.h>
-#include <Adafruit_Sensor.h>
-#include <Adafruit_BMP085.h>
-#include <PMS.h>
 
-// ============================================================
-//  CONFIG
-// ============================================================
-const char* WIFI_SSID = "Rajesh ";
-const char* WIFI_PASS = "rajesh@@";
-const char* MDNS_NAME = "lumair";
+// WiFi
+char ssid[] = "OPPO56";
+char pass[] = "12345678";
 
-// ============================================================
-//  PIN MAP
-// ============================================================
-#define DHT_PIN       4
-#define DHT_TYPE      DHT22
-#define MQ135_PIN     32     // ADC1_CH4 (Wi-Fi safe)
-#define LED_PIN       5
+// DHT
+#define DHTPIN D4
+#define DHTTYPE DHT11
+DHT dht(DHTPIN, DHTTYPE);
 
-#define PMS_RX_PIN    25     // ESP32 ← PMS5003 TX (pin 5)
-#define PMS_TX_PIN    26     // ESP32 → PMS5003 RX (pin 4)
+// Pins
+#define PIR_PIN   D5
+#define RAIN_PIN  D6
+#define SOIL_PIN  D7
+#define RELAY_PIN D0
 
-// I2C BMP180: SDA=21, SCL=22
+BlynkTimer timer;
 
-// ============================================================
-//  THRESHOLDS
-// ============================================================
-const uint16_t PM25_ALERT  = 55;
-const uint16_t PM10_ALERT  = 150;
-const uint16_t MQ135_ALERT = 1800;
-
-// ============================================================
-//  TIMING
-// ============================================================
-const unsigned long PUBLISH_INTERVAL = 2000;
-const unsigned long WARMUP_MS        = 15000;
-
-// ============================================================
-//  GLOBALS
-// ============================================================
-DHT             dht(DHT_PIN, DHT_TYPE);
-Adafruit_BMP085 bmp;
-PMS             pms(Serial2);
-PMS::DATA       pmsData;
-
-WebServer        http(80);
-WebSocketsServer ws(81);
-
-unsigned long lastPublish = 0;
-unsigned long bootMillis  = 0;
-bool          bmpReady    = false;
-
-uint16_t lastPm1 = 0, lastPm25 = 0, lastPm10 = 0;
-float    mqEma = 0;
-const float EMA_ALPHA = 0.25f;
-
-String lastPayload = "{}";
-
-// ============================================================
-//  WIFI
-// ============================================================
-void connectWifi() {
-  Serial.printf("[wifi] connecting to %s ", WIFI_SSID);
-  WiFi.mode(WIFI_STA);
-  WiFi.setSleep(false);
-  WiFi.begin(WIFI_SSID, WIFI_PASS);
-
-  uint8_t tries = 0;
-  while (WiFi.status() != WL_CONNECTED && tries < 40) {
-    delay(500);
-    Serial.print(".");
-    tries++;
-  }
-
-  if (WiFi.status() == WL_CONNECTED) {
-    Serial.printf("\n[wifi] connected: %s  (RSSI %d dBm)\n",
-                  WiFi.localIP().toString().c_str(), WiFi.RSSI());
-    if (MDNS.begin(MDNS_NAME)) {
-      MDNS.addService("http", "tcp", 80);
-      MDNS.addService("ws",   "tcp", 81);
-      Serial.printf("[mdns] http://%s.local  ws://%s.local:81\n",
-                    MDNS_NAME, MDNS_NAME);
-    }
-  } else {
-    Serial.println("\n[wifi] FAILED — running in offline mode");
-  }
+// Manual control from app
+BLYNK_WRITE(V8)
+{
+  int state = param.asInt();
+  digitalWrite(RELAY_PIN, state);
 }
 
-// ============================================================
-//  HTTP HANDLERS
-// ============================================================
-void handleRoot() {
-  http.send(200, "text/plain",
-    "LumaAir device online.\n"
-    "WebSocket : ws://" + String(MDNS_NAME) + ".local:81/\n"
-    "Latest    : http://" + String(MDNS_NAME) + ".local/api/latest\n"
-  );
-}
-
-void handleLatest() {
-  http.sendHeader("Access-Control-Allow-Origin", "*");
-  http.send(200, "application/json", lastPayload);
-}
-
-void handleHealth() {
-  StaticJsonDocument<256> doc;
-  doc["ok"]      = true;
-  doc["fw"]      = "lumair-esp32-2.0.0";
-  doc["uptime"]  = (millis() - bootMillis) / 1000;
-  doc["rssi"]    = WiFi.RSSI();
-  doc["ip"]      = WiFi.localIP().toString();
-  doc["bmp"]     = bmpReady;
-  String out;
-  serializeJson(doc, out);
-  http.sendHeader("Access-Control-Allow-Origin", "*");
-  http.send(200, "application/json", out);
-}
-
-// ============================================================
-//  WEBSOCKET
-// ============================================================
-void onWsEvent(uint8_t client, WStype_t type, uint8_t* payload, size_t len) {
-  switch (type) {
-    case WStype_CONNECTED: {
-      IPAddress ip = ws.remoteIP(client);
-      Serial.printf("[ws] client #%u from %s\n", client, ip.toString().c_str());
-      ws.sendTXT(client, lastPayload);
-      break;
-    }
-    case WStype_DISCONNECTED:
-      Serial.printf("[ws] client #%u disconnected\n", client);
-      break;
-    default:
-      break;
-  }
-}
-
-// ============================================================
-//  SETUP
-// ============================================================
-void setup() {
-  Serial.begin(115200);
-  delay(300);
-  Serial.println("\n=== LumaAir ESP32 firmware booting ===");
-
-  pinMode(LED_PIN, OUTPUT);
-  digitalWrite(LED_PIN, LOW);
-
-  // BMP180 first — matches the working standalone test sketch exactly
-  Wire.begin();
-  delay(100);
-  if (!bmp.begin()) {
-    Serial.println("[bmp] BMP180 not found! pres will be -1");
-  } else {
-    bmpReady = true;
-    Serial.println("[bmp] BMP180 ready");
-  }
-
-  // ADC config
-  analogReadResolution(12);
-  analogSetAttenuation(ADC_11db);
-
-  // DHT22
-  dht.begin();
-
-  // PMS5003 on hardware UART2
-  Serial2.begin(9600, SERIAL_8N1, PMS_RX_PIN, PMS_TX_PIN);
-  pms.activeMode();
-
-  connectWifi();
-
-  http.on("/",            handleRoot);
-  http.on("/api/latest",  handleLatest);
-  http.on("/api/health",  handleHealth);
-  http.onNotFound([] { http.send(404, "text/plain", "not found"); });
-  http.begin();
-
-  ws.begin();
-  ws.onEvent(onWsEvent);
-
-  bootMillis = millis();
-  Serial.println("[ready] streaming sensor data on :81");
-}
-
-// ============================================================
-//  LOOP
-// ============================================================
-void loop() {
-  unsigned long now = millis();
-
-  http.handleClient();
-  ws.loop();
-
-  if (pms.read(pmsData)) {
-    lastPm1  = pmsData.PM_AE_UG_1_0;
-    lastPm25 = pmsData.PM_AE_UG_2_5;
-    lastPm10 = pmsData.PM_AE_UG_10_0;
-  }
-
-  if (now - lastPublish < PUBLISH_INTERVAL) return;
-  lastPublish = now;
-
+// Sensor + Logic
+void sendData()
+{
+  // DHT
   float t = dht.readTemperature();
   float h = dht.readHumidity();
-  if (isnan(t)) t = -99.0f;
-  if (isnan(h)) h = -1.0f;
 
-  float pres = 1012.3f;
-  if (bmpReady) pres = bmp.readPressure() / 100.0f;
+  if (!isnan(t) && !isnan(h))
+  {
+    Blynk.virtualWrite(V0, t);
+    Blynk.virtualWrite(V1, h);
+  }
 
-  int mqRaw = analogRead(MQ135_PIN);
-  if (mqEma == 0) mqEma = mqRaw;
-  mqEma = (EMA_ALPHA * mqRaw) + ((1.0f - EMA_ALPHA) * mqEma);
+  // Sensors
+  int pir  = digitalRead(PIR_PIN);
+  int rain = digitalRead(RAIN_PIN);
+  int soil = digitalRead(SOIL_PIN);
 
-  bool warming = (now - bootMillis) < WARMUP_MS;
-  bool alert   = (lastPm25 >= PM25_ALERT) ||
-                 (lastPm10 >= PM10_ALERT) ||
-                 ((uint16_t)mqEma >= MQ135_ALERT);
-  digitalWrite(LED_PIN, alert ? HIGH : LOW);
+  Blynk.virtualWrite(V2, pir);
+  Blynk.virtualWrite(V3, rain);
+  Blynk.virtualWrite(V4, soil);
 
-  StaticJsonDocument<384> doc;
-  doc["pm1"]     = lastPm1;
-  doc["pm25"]    = lastPm25;
-  doc["pm10"]    = lastPm10;
-  doc["mq"]      = (int)mqEma;
-  doc["temp"]    = t;
-  doc["hum"]     = h;
-  doc["pres"]    = pres;
-  doc["alert"]   = alert;
-  doc["warming"] = warming;
-  doc["uptime"]  = (now - bootMillis) / 1000;
-  doc["rssi"]    = WiFi.RSSI();
+  // 🔥 AUTO CONTROL LOGIC
+  // Condition: Soil Dry AND No Rain
+  if (soil == HIGH && rain == HIGH)
+  {
+    digitalWrite(RELAY_PIN, HIGH);  // Motor ON
+    Blynk.virtualWrite(V5, 1);
+  }
+  else
+  {
+    digitalWrite(RELAY_PIN, LOW);   // Motor OFF
+    Blynk.virtualWrite(V5, 0);
+  }
+}
 
-  lastPayload = "";
-  serializeJson(doc, lastPayload);
+// WiFi reconnect
+void checkWiFi()
+{
+  if (WiFi.status() != WL_CONNECTED)
+  {
+    WiFi.begin(ssid, pass);
+  }
+}
 
-  ws.broadcastTXT(lastPayload);
-  Serial.println(lastPayload);
+// Blynk reconnect
+void checkBlynk()
+{
+  if (!Blynk.connected())
+  {
+    Blynk.connect();
+  }
+}
+
+void setup()
+{
+  Serial.begin(115200);
+
+  dht.begin();
+
+  pinMode(PIR_PIN, INPUT);
+  pinMode(RAIN_PIN, INPUT);
+  pinMode(SOIL_PIN, INPUT);
+  pinMode(RELAY_PIN, OUTPUT);
+
+  digitalWrite(RELAY_PIN, LOW);
+
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(ssid, pass);
+
+  Blynk.config(BLYNK_AUTH_TOKEN);
+
+  timer.setInterval(1000L, sendData);
+  timer.setInterval(5000L, checkWiFi);
+  timer.setInterval(7000L, checkBlynk);
+}
+
+void loop()
+{
+  if (WiFi.status() == WL_CONNECTED)
+  {
+    Blynk.run();
+  }
+
+  timer.run();
+  yield();
 }
