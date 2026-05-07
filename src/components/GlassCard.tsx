@@ -1,11 +1,12 @@
 "use client";
 
 import { motion, type HTMLMotionProps } from "framer-motion";
-import { forwardRef } from "react";
+import { forwardRef, type ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-type GlassCardProps = HTMLMotionProps<"div"> & {
+type GlassCardProps = Omit<HTMLMotionProps<"div">, "children"> & {
   glow?: string;
+  children?: ReactNode;
 };
 
 export const GlassCard = forwardRef<HTMLDivElement, GlassCardProps>(function GlassCard(

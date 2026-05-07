@@ -45,9 +45,9 @@ layer(7.8, 1.5, "PRESENTATION LAYER",
 layer(5.7, 1.7, "PROCESSING LAYER (Next.js 14)",
       LIGHT, ["AQI Compute\n(EPA)", "Prediction\nEngine", "OpenWeather\nAPI", "IQAir API", "React Query"])
 layer(3.6, 1.7, "COMMUNICATION LAYER",
-      "#FFE4E1", ["Web Serial API", "Node.js Bridge\n(SerialPort / SSE)", "Capacitor\nUSB-OTG"])
+      "#FFE4E1", ["ESP32 WiFi\nWebSocket", "mDNS\nDiscovery", "Capacitor\nWiFi"])
 layer(0.8, 2.4, "HARDWARE LAYER",
-      SEC, ["Arduino UNO", "PMS5003", "MQ135", "DHT22", "BMP280", "LED Strip"])
+      SEC, ["ESP32\nDevKit v1", "PMS5003", "MQ135", "DHT22", "BMP180", "Alert LED"])
 
 # arrows
 def down_arrow(x, y1, y2):
@@ -112,7 +112,7 @@ for (x, y, label) in [(0.2, 3, "Sensors"), (0.2, 5.5, "Weather APIs"), (9.5, 5, 
     ax.text(x + 0.7, y, label, ha="center", va="center", fontsize=10, fontweight="bold")
 
 # processes
-procs = [(3, 5.5, "1.0\nRead\nSerial"),
+procs = [(3, 5.5, "1.0\nRead\nWebSocket"),
          (3, 3, "2.0\nCompute\nAQI"),
          (6, 5.5, "3.0\nFetch\nContext"),
          (6, 3, "4.0\nGenerate\nTips"),
@@ -150,47 +150,168 @@ plt.savefig(f"{OUT}/dfd1.png", dpi=180, bbox_inches="tight", facecolor="white")
 plt.close()
 
 # ---------------------------------------------------------------
-# 4. USE CASE DIAGRAM
+# 4. USE CASE DIAGRAM  (badge actors, soft curved connections, no cobweb)
 # ---------------------------------------------------------------
-fig, ax = plt.subplots(figsize=(9, 6.5))
-ax.set_xlim(0, 10); ax.set_ylim(0, 7.5); ax.axis("off")
+from matplotlib.patches import ConnectionPatch
 
-# system boundary
-ax.add_patch(patches.Rectangle((2.5, 0.5), 5, 6.5, facecolor="none", edgecolor=PRIMARY, lw=2))
-ax.text(5, 7.15, "LumaAir System", ha="center", fontsize=11, fontweight="bold")
+fig, ax = plt.subplots(figsize=(12, 7.5))
+ax.set_xlim(0, 13); ax.set_ylim(0, 8.5); ax.axis("off")
 
-# actors
-def actor(x, y, name):
-    ax.add_patch(patches.Circle((x, y + 0.6), 0.22, facecolor="white", edgecolor=INK, lw=1.5))
-    ax.plot([x, x], [y + 0.38, y - 0.2], color=INK, lw=1.5)
-    ax.plot([x - 0.35, x + 0.35], [y + 0.1, y + 0.1], color=INK, lw=1.5)
-    ax.plot([x, x - 0.3], [y - 0.2, y - 0.7], color=INK, lw=1.5)
-    ax.plot([x, x + 0.3], [y - 0.2, y - 0.7], color=INK, lw=1.5)
-    ax.text(x, y - 1.0, name, ha="center", fontsize=10, fontweight="bold")
+# Soft outer background panel
+ax.add_patch(patches.FancyBboxPatch((0.2, 0.4), 12.6, 7.7,
+                                    boxstyle="round,pad=0.04,rounding_size=0.25",
+                                    facecolor="#FBFBFB", edgecolor="#E0E0E0", lw=1))
 
-actor(1, 5, "User")
-actor(9, 5, "Admin")
-actor(1, 1.5, "Sensor\nRig")
+# System boundary (centre)
+ax.add_patch(patches.FancyBboxPatch((3.4, 0.9), 6.2, 6.2,
+                                    boxstyle="round,pad=0.04,rounding_size=0.25",
+                                    facecolor="white", edgecolor=PRIMARY, lw=2))
+ax.text(6.5, 6.85, "LumaAir  System", ha="center", fontsize=12,
+        fontweight="bold", color=PRIMARY)
+ax.add_patch(patches.Rectangle((5.85, 6.66), 1.3, 0.04,
+                               facecolor=ACCENT, edgecolor="none"))
 
-use_cases = [
-    (5, 6.3, "Connect Hardware"),
-    (5, 5.5, "View Live AQI"),
-    (5, 4.7, "Compare Cities"),
-    (5, 3.9, "Receive Health Tips"),
-    (5, 3.1, "Get Emergency Alert"),
-    (5, 2.3, "Calibrate Thresholds"),
-    (5, 1.5, "Stream Telemetry"),
-]
-for (x, y, txt) in use_cases:
-    ax.add_patch(patches.Ellipse((x, y), 2.5, 0.55, facecolor=SEC, edgecolor=PRIMARY, lw=1.3))
-    ax.text(x, y, txt, ha="center", va="center", fontsize=9)
-    # from user
-    if txt not in ["Calibrate Thresholds", "Stream Telemetry"]:
-        ax.plot([1.4, x - 1.25], [5, y], color=INK, lw=0.8)
-ax.plot([8.6, 6.25], [5, 2.3], color=INK, lw=0.8)
-ax.plot([1.4, 3.75], [1.5, 1.5], color=INK, lw=0.8)
+# ---- Badge-style actor (no stick figure) ----
+def actor_badge(cx, cy, name, role, color):
+    # outer halo
+    ax.add_patch(patches.Circle((cx, cy), 0.78, facecolor=color + "22",
+                                edgecolor="none", zorder=1))
+    # main filled circle
+    ax.add_patch(patches.Circle((cx, cy), 0.55, facecolor=color,
+                                edgecolor="white", lw=3, zorder=3))
+    # inner ring shadow
+    ax.add_patch(patches.Circle((cx, cy), 0.55, facecolor="none",
+                                edgecolor=color, lw=1.2, alpha=0.6, zorder=4))
+    # initial inside the circle
+    ax.text(cx, cy, name[0], ha="center", va="center",
+            fontsize=22, fontweight="bold", color="white", zorder=5)
+    # name + role below
+    ax.text(cx, cy - 0.95, name, ha="center", fontsize=11,
+            fontweight="bold", color=color, zorder=5)
+    ax.text(cx, cy - 1.20, role, ha="center", fontsize=8.5,
+            color="#666", style="italic", zorder=5)
 
-ax.set_title("Fig. 4.4  Use Case Diagram", fontsize=12, pad=14, fontweight="bold")
+USR_COLOR  = "#1F77B4"
+ADM_COLOR  = "#9D4EDD"
+RIG_COLOR  = "#2A9D8F"
+
+actor_badge(1.7, 5.5, "User",  "web / mobile", USR_COLOR)
+actor_badge(11.3, 5.5, "Admin", "calibrator",   ADM_COLOR)
+actor_badge(1.7, 2.3, "ESP32",  "IoT node",     RIG_COLOR)
+
+# ---- Use case styling ----
+def usecase(cx, cy, label, fill, edge, w=2.4, h=0.6):
+    ax.add_patch(patches.Ellipse((cx + 0.04, cy - 0.04), w, h,
+                                 facecolor="#00000012", edgecolor="none", zorder=2))
+    ax.add_patch(patches.Ellipse((cx, cy), w, h,
+                                 facecolor=fill, edgecolor=edge, lw=1.4, zorder=3))
+    ax.text(cx, cy, label, ha="center", va="center",
+            fontsize=9.5, fontweight="bold", color="#1B1B1B", zorder=4)
+
+# Group A — Monitoring  (cool blue band, top)
+GROUP_A_FILL = "#D7E9F7"; GROUP_A_EDGE = "#1F77B4"
+ax.add_patch(patches.FancyBboxPatch((3.7, 4.95), 5.6, 1.55,
+                                    boxstyle="round,pad=0.02,rounding_size=0.12",
+                                    facecolor="#EFF6FB", edgecolor=GROUP_A_EDGE,
+                                    lw=1.0, linestyle="--", zorder=2))
+ax.text(3.85, 6.40, "Monitoring", fontsize=9,
+        color=GROUP_A_EDGE, fontweight="bold")
+usecase(5.0, 5.85, "View Live AQI",  GROUP_A_FILL, GROUP_A_EDGE)
+usecase(8.0, 5.85, "Compare Cities", GROUP_A_FILL, GROUP_A_EDGE)
+usecase(5.0, 5.20, "Forecast AQI",   GROUP_A_FILL, GROUP_A_EDGE)
+usecase(8.0, 5.20, "View Trends",    GROUP_A_FILL, GROUP_A_EDGE)
+
+# Group B — Health & Alerts  (warm coral band, middle)
+GROUP_B_FILL = "#FCDDD6"; GROUP_B_EDGE = "#E76F51"
+ax.add_patch(patches.FancyBboxPatch((3.7, 3.10), 5.6, 1.55,
+                                    boxstyle="round,pad=0.02,rounding_size=0.12",
+                                    facecolor="#FFF5F2", edgecolor=GROUP_B_EDGE,
+                                    lw=1.0, linestyle="--", zorder=2))
+ax.text(3.85, 4.55, "Health & Alerts", fontsize=9,
+        color=GROUP_B_EDGE, fontweight="bold")
+usecase(5.0, 4.00, "Health Tips",     GROUP_B_FILL, GROUP_B_EDGE)
+usecase(8.0, 4.00, "Emergency Alert", GROUP_B_FILL, GROUP_B_EDGE)
+usecase(5.0, 3.35, "Trigger LED",     GROUP_B_FILL, GROUP_B_EDGE)
+usecase(8.0, 3.35, "Notify Phone",    GROUP_B_FILL, GROUP_B_EDGE)
+
+# Group C — System & Hardware  (mossy green band, bottom)
+GROUP_C_FILL = "#D7EDD9"; GROUP_C_EDGE = "#2D6A4F"
+ax.add_patch(patches.FancyBboxPatch((3.7, 1.25), 5.6, 1.55,
+                                    boxstyle="round,pad=0.02,rounding_size=0.12",
+                                    facecolor="#F0F7F1", edgecolor=GROUP_C_EDGE,
+                                    lw=1.0, linestyle="--", zorder=2))
+ax.text(3.85, 2.70, "System & Hardware", fontsize=9,
+        color=GROUP_C_EDGE, fontweight="bold")
+usecase(5.0, 2.15, "Connect WiFi",    GROUP_C_FILL, GROUP_C_EDGE)
+usecase(8.0, 2.15, "Stream Telemetry",GROUP_C_FILL, GROUP_C_EDGE)
+usecase(5.0, 1.50, "Calibrate",       GROUP_C_FILL, GROUP_C_EDGE)
+usecase(8.0, 1.50, "Restart Device",  GROUP_C_FILL, GROUP_C_EDGE)
+
+# ---- ONE soft curved connection per actor → group (no cobweb) ----
+def curved_conn(x1, y1, x2, y2, color, label, label_offset=(0, 0.2),
+                rad=0.25, lw=1.6):
+    arrow = patches.FancyArrowPatch(
+        (x1, y1), (x2, y2),
+        connectionstyle=f"arc3,rad={rad}",
+        arrowstyle="-",
+        color=color, lw=lw, alpha=0.7, zorder=2,
+    )
+    ax.add_patch(arrow)
+    # label at midpoint, biased by offset
+    mx, my = (x1 + x2) / 2 + label_offset[0], (y1 + y2) / 2 + label_offset[1]
+    ax.text(mx, my, label, fontsize=8.5, ha="center", va="center",
+            color=color, fontweight="bold", style="italic",
+            bbox=dict(facecolor="white", edgecolor=color,
+                      boxstyle="round,pad=0.25", linewidth=0.8),
+            zorder=5)
+
+# User has TWO interactions: monitor (blue group) + receive alerts (coral group)
+curved_conn(2.25, 5.5, 3.75, 5.7,  USR_COLOR, "monitors", label_offset=(-0.05, 0.55), rad=-0.25)
+curved_conn(2.25, 5.2, 3.75, 4.0,  USR_COLOR, "is alerted", label_offset=(0, 0), rad=-0.30)
+
+# Admin has ONE interaction: calibrate the system (green group)
+curved_conn(10.75, 5.3, 9.25, 1.85, ADM_COLOR, "configures",
+            label_offset=(0.5, 0.0), rad=0.30)
+
+# ESP32 Rig has ONE interaction: feed telemetry to system & hardware group
+curved_conn(2.25, 2.3, 3.75, 2.0,  RIG_COLOR, "broadcasts",
+            label_offset=(-0.05, 0.45), rad=0.25)
+
+# ---- Compact include/extend relationships (subtle, inside the system box) ----
+def soft_include(x1, y1, x2, y2, label, color="#888"):
+    ax.annotate("", xy=(x2, y2), xytext=(x1, y1),
+                arrowprops=dict(arrowstyle="->", color=color,
+                                lw=0.8, linestyle=(0, (3, 3)),
+                                alpha=0.8))
+    mx, my = (x1 + x2) / 2, (y1 + y2) / 2
+    ax.text(mx, my, label, fontsize=7, ha="center", va="center",
+            color=color, style="italic",
+            bbox=dict(facecolor="white", edgecolor="none", pad=1.2),
+            zorder=6)
+
+# Emergency Alert «include» Trigger LED  (vertical, in the right column)
+soft_include(8.0, 3.74, 5.6, 3.45, "«include»")
+# Emergency Alert «include» Notify Phone  (vertical, in the right column)
+soft_include(8.0, 3.74, 8.0, 3.55, "«include»")
+
+# ---- Title with subtitle ----
+ax.set_title("Fig. 4.4  Use Case Diagram", fontsize=13, pad=12,
+             fontweight="bold", color=PRIMARY)
+ax.text(6.5, 8.30, "Actors interact with grouped use cases — soft curved connections",
+        ha="center", fontsize=9.5, color="#555", style="italic")
+
+# ---- Compact legend (bottom) ----
+legend_x, legend_y = 3.7, 0.55
+groups = [("Monitoring",       GROUP_A_FILL, GROUP_A_EDGE),
+          ("Health & Alerts",  GROUP_B_FILL, GROUP_B_EDGE),
+          ("System & HW",      GROUP_C_FILL, GROUP_C_EDGE)]
+for j, (lab, fill, edge) in enumerate(groups):
+    lx = legend_x + j * 1.95
+    ax.add_patch(patches.Ellipse((lx + 0.3, legend_y), 0.5, 0.2,
+                                 facecolor=fill, edgecolor=edge, lw=1.0))
+    ax.text(lx + 0.65, legend_y, lab, fontsize=8.5, va="center",
+            color="#222", fontweight="bold")
+
 plt.savefig(f"{OUT}/usecase.png", dpi=180, bbox_inches="tight", facecolor="white")
 plt.close()
 
@@ -218,9 +339,9 @@ cls(0.2, 4.8, 2.8, 2.8, "SensorReading",
     ["pm1 : int", "pm25 : int", "pm10 : int", "mq : int", "temp : float", "hum : float", "pres : float"],
     ["toAqi() : int", "isDangerous() : bool"])
 
-cls(4, 4.8, 2.8, 2.8, "SerialService",
-    ["port : SerialPort", "baud : int", "status : enum", "history : list"],
-    ["connect()", "disconnect()", "readLoop()", "parseFrame()"])
+cls(4, 4.8, 2.8, 2.8, "DeviceService",
+    ["ws : WebSocket", "host : string", "status : enum", "history : list"],
+    ["connect()", "disconnect()", "wsListener()", "parseFrame()"])
 
 cls(7.8, 4.8, 2.8, 2.8, "ApiClient",
     ["owKey : string", "iqKey : string"],
@@ -258,7 +379,7 @@ plt.close()
 fig, ax = plt.subplots(figsize=(10, 7))
 ax.set_xlim(0, 11); ax.set_ylim(0, 8); ax.axis("off")
 
-actors = ["User", "Dashboard", "SerialService", "Arduino", "ApiClient", "TipEngine"]
+actors = ["User", "Dashboard", "DeviceService", "ESP32", "ApiClient", "TipEngine"]
 cols = [1, 2.8, 4.8, 6.8, 8.5, 10.3]
 
 for i, a in enumerate(actors):
@@ -275,7 +396,7 @@ def msg(c1, c2, y, label, dashed=False):
 
 msg(0, 1, 6.7, "click Connect")
 msg(1, 2, 6.3, "connect()")
-msg(2, 3, 5.9, "open serial port")
+msg(2, 3, 5.9, "open WebSocket ws://")
 msg(3, 2, 5.5, "JSON frame (every 2s)", dashed=True)
 msg(2, 1, 5.1, "reading event")
 msg(1, 4, 4.7, "fetchCityAqi()")
@@ -283,7 +404,7 @@ msg(4, 1, 4.3, "AQI list", dashed=True)
 msg(1, 5, 3.9, "generate(reading)")
 msg(5, 1, 3.5, "HealthTip[]", dashed=True)
 msg(1, 0, 3.1, "update UI", dashed=True)
-msg(2, 3, 2.5, "(loop) readLoop()")
+msg(2, 3, 2.5, "(loop) wsListener()")
 msg(3, 2, 2.1, "next JSON", dashed=True)
 
 ax.set_title("Fig. 4.6  Sequence Diagram — Live Telemetry Flow", fontsize=12, pad=14, fontweight="bold")
@@ -320,11 +441,11 @@ node(10.2, "Initialise sensors & MCU")
 vedge(9.85, 9.5)
 node(9.2, "Read sensor values (2 s cycle)")
 vedge(8.85, 8.5)
-node(8.2, "Emit JSON over Serial")
+node(8.2, "Send JSON via WebSocket")
 vedge(7.85, 7.5)
-node(7.2, "Browser parses frame")
+node(7.2, "Browser receives WS frame")
 vedge(6.85, 6.5)
-node(6.2, "PM2.5 ≥ 55 or MQ ≥ 400 ?", "diamond", "#FFE4E1", h=1.0, w=4.5)
+node(6.2, "PM2.5 ≥ 55 or MQ ≥ 1800 ?", "diamond", "#FFE4E1", h=1.0, w=4.5)
 vedge(5.7, 5.2)
 
 # yes branch right
@@ -356,20 +477,20 @@ plt.close()
 fig, ax = plt.subplots(figsize=(10, 6))
 ax.set_xlim(0, 11); ax.set_ylim(0, 7); ax.axis("off")
 
-# UNO center
+# ESP32 center
 ax.add_patch(FancyBboxPatch((4, 2.5), 3, 2,
                             boxstyle="round,pad=0.03,rounding_size=0.15",
                             facecolor="#0A4A3A", edgecolor=PRIMARY, lw=2))
-ax.text(5.5, 3.5, "ARDUINO\nUNO R3", ha="center", va="center",
+ax.text(5.5, 3.5, "ESP32\nDevKit v1", ha="center", va="center",
         fontsize=13, fontweight="bold", color="white")
 
 sensors = [
-    (0.5, 5.5, "PMS5003", "D10 / D11 (SoftSerial)"),
-    (0.5, 3.3, "MQ135", "A0"),
-    (0.5, 1.1, "DHT22", "D2 (+ 4.7 kΩ)"),
-    (8.3, 5.5, "BMP280", "A4 / A5 (I²C)"),
-    (8.3, 3.3, "MOSFET + 220 Ω", "D13 gate"),
-    (8.3, 1.1, "5 m Red LED Strip", "Drain"),
+    (0.5, 5.5, "PMS5003", "GPIO25 (RX) / GPIO26 (TX)"),
+    (0.5, 3.3, "MQ135", "GPIO32 (ADC, via divider)"),
+    (0.5, 1.1, "DHT22", "GPIO4"),
+    (8.3, 5.5, "BMP180", "GPIO21 / GPIO22 (I²C)"),
+    (8.3, 3.3, "220 Ω Resistor", "GPIO5"),
+    (8.3, 1.1, "Alert LED", "Cathode → GND"),
 ]
 for (x, y, name, pin) in sensors:
     ax.add_patch(FancyBboxPatch((x, y), 2.2, 1.0,
@@ -377,7 +498,7 @@ for (x, y, name, pin) in sensors:
                                 facecolor=SEC, edgecolor=PRIMARY, lw=1.3))
     ax.text(x + 1.1, y + 0.65, name, ha="center", fontsize=10, fontweight="bold")
     ax.text(x + 1.1, y + 0.3, pin, ha="center", fontsize=8, style="italic")
-    # arrow to UNO
+    # arrow to ESP32
     if x < 4:
         ax.annotate("", xy=(4, y + 0.5), xytext=(x + 2.2, y + 0.5),
                     arrowprops=dict(arrowstyle="->", color=ACCENT, lw=1.2))
@@ -385,14 +506,14 @@ for (x, y, name, pin) in sensors:
         ax.annotate("", xy=(7, y + 0.5), xytext=(x, y + 0.5),
                     arrowprops=dict(arrowstyle="->", color=ACCENT, lw=1.2))
 
-# PC
+# PC / Phone
 ax.add_patch(FancyBboxPatch((4.2, 0.2), 2.6, 1.0,
                             boxstyle="round,pad=0.02,rounding_size=0.1",
                             facecolor="#FFF8E1", edgecolor=PRIMARY, lw=1.5))
-ax.text(5.5, 0.7, "PC / Android (USB-OTG)", ha="center", fontsize=10, fontweight="bold")
+ax.text(5.5, 0.7, "PC / Android (WiFi)", ha="center", fontsize=10, fontweight="bold")
 ax.annotate("", xy=(5.5, 1.2), xytext=(5.5, 2.4),
             arrowprops=dict(arrowstyle="<->", color=ACCENT, lw=1.5))
-ax.text(5.7, 1.8, "USB / Serial", fontsize=9)
+ax.text(5.7, 1.8, "WiFi WebSocket", fontsize=9)
 
 ax.set_title("Fig. 5.1  Hardware Block Diagram", fontsize=12, pad=14, fontweight="bold")
 plt.savefig(f"{OUT}/hardware_block.png", dpi=180, bbox_inches="tight", facecolor="white")
@@ -404,23 +525,23 @@ plt.close()
 fig, ax = plt.subplots(figsize=(11, 7))
 ax.set_xlim(0, 12); ax.set_ylim(0, 8); ax.axis("off")
 
-# UNO
+# ESP32
 ax.add_patch(FancyBboxPatch((4.5, 2.5), 3, 3,
                             boxstyle="round,pad=0.03,rounding_size=0.12",
                             facecolor="#0A4A3A", edgecolor=PRIMARY, lw=2))
-ax.text(6, 5.25, "ARDUINO UNO R3", ha="center", color="white", fontweight="bold", fontsize=11)
+ax.text(6, 5.25, "ESP32 DevKit v1", ha="center", color="white", fontweight="bold", fontsize=11)
 
-# pin labels on UNO
+# pin labels on ESP32
 pin_labels = [
     ("5V", 4.5, 5.0, "left"),
     ("GND", 4.5, 4.7, "left"),
-    ("D2", 4.5, 4.2, "left"),
-    ("D10", 4.5, 3.8, "left"),
-    ("D11", 4.5, 3.5, "left"),
-    ("A0", 4.5, 3.1, "left"),
-    ("A4", 7.5, 3.1, "right"),
-    ("A5", 7.5, 3.5, "right"),
-    ("D13", 7.5, 3.8, "right"),
+    ("GPIO4", 4.5, 4.2, "left"),
+    ("GPIO25", 4.5, 3.8, "left"),
+    ("GPIO26", 4.5, 3.5, "left"),
+    ("GPIO32", 4.5, 3.1, "left"),
+    ("GPIO21", 7.5, 3.1, "right"),
+    ("GPIO22", 7.5, 3.5, "right"),
+    ("GPIO5", 7.5, 3.8, "right"),
     ("GND", 7.5, 4.7, "right"),
 ]
 for (lbl, x, y, side) in pin_labels:
@@ -436,37 +557,37 @@ def sensor(x, y, name, pins):
     for i, p in enumerate(pins):
         ax.text(x + 0.05, y + 0.85 - i * 0.22, "• " + p, fontsize=8)
 
-sensor(0.2, 5.8, "DHT22", ["VCC → 5V", "DATA → D2", "GND → GND"])
-sensor(0.2, 3.5, "PMS5003", ["VCC → 5V", "TX → D10", "RX → D11", "GND → GND"])
-sensor(0.2, 0.8, "MQ135", ["VCC → 5V", "AO → A0", "GND → GND"])
-sensor(9.8, 5.8, "BMP280", ["VCC → 3.3V/5V", "SDA → A4", "SCL → A5", "GND → GND"])
-sensor(9.8, 3.5, "MOSFET", ["Gate ← 220 Ω ← D13", "Drain → LED(-)", "Source → GND"])
-sensor(9.8, 0.8, "LED Strip + PSU", ["(+) → PSU(+)", "(-) → Drain", "PSU GND → UNO GND"])
+sensor(0.2, 5.8, "DHT22", ["VCC → 5V", "DATA → GPIO4", "GND → GND"])
+sensor(0.2, 3.5, "PMS5003", ["VCC → 5V", "TX → GPIO25", "RX → GPIO26", "GND → GND"])
+sensor(0.2, 0.8, "MQ135", ["VCC → 5V", "AO → GPIO32 (divider)", "GND → GND"])
+sensor(9.8, 5.8, "BMP180", ["VCC → 3.3V", "SDA → GPIO21", "SCL → GPIO22", "GND → GND"])
+sensor(9.8, 3.5, "Alert LED", ["Anode → 220 Ω → GPIO5", "Cathode → GND", ""])
+sensor(9.8, 0.8, "Voltage Divider", ["MQ135 AO → mid", "10kΩ + 10kΩ → GND", "Mid → GPIO32"])
 
 # wire lines (coloured by type)
 def wire(x1, y1, x2, y2, color):
     ax.plot([x1, x2], [y1, y2], color=color, lw=1.3)
 
-# Just a few representative wires
+# Representative wires
 wire(2.2, 6.3, 4.5, 5.0, "#D32F2F")  # DHT22 VCC
-wire(2.2, 5.95, 4.5, 4.2, "#1976D2")  # DHT22 DATA
+wire(2.2, 5.95, 4.5, 4.2, "#1976D2")  # DHT22 DATA → GPIO4
 wire(2.2, 5.6, 4.5, 4.7, "#555555")  # DHT22 GND
 
-wire(2.2, 4.9, 4.5, 3.8, "#1976D2")  # PMS TX
-wire(2.2, 4.65, 4.5, 3.5, "#1976D2")  # PMS RX
+wire(2.2, 4.9, 4.5, 3.8, "#1976D2")  # PMS TX → GPIO25
+wire(2.2, 4.65, 4.5, 3.5, "#1976D2")  # PMS RX ← GPIO26
 
-wire(2.2, 1.8, 4.5, 3.1, "#1976D2")  # MQ AO
+wire(2.2, 1.8, 4.5, 3.1, "#7209B7")  # MQ AO → GPIO32 (via divider)
 
-wire(9.8, 6.3, 7.5, 5.0, "#D32F2F")  # BMP VCC
-wire(9.8, 6.0, 7.5, 3.1, "#F9A825")  # BMP SDA -> A4
-wire(9.8, 5.8, 7.5, 3.5, "#F9A825")  # BMP SCL -> A5
+wire(9.8, 6.3, 7.5, 5.0, "#F77F00")  # BMP180 VCC (3.3V)
+wire(9.8, 6.0, 7.5, 3.1, "#F9A825")  # BMP180 SDA → GPIO21
+wire(9.8, 5.8, 7.5, 3.5, "#F9A825")  # BMP180 SCL → GPIO22
 
-wire(9.8, 4.7, 7.5, 3.8, "#2E7D32")  # MOSFET gate -> D13
+wire(9.8, 4.7, 7.5, 3.8, "#2E7D32")  # LED → GPIO5
 
 # legend
 ax.add_patch(patches.Rectangle((0.2, 7.5), 11.6, 0.35, facecolor="white", edgecolor="#aaa", lw=0.5))
-legends = [("#D32F2F", "Power (5 V)"), ("#555555", "GND"), ("#1976D2", "Signal"),
-           ("#F9A825", "I²C"), ("#2E7D32", "LED Ctrl")]
+legends = [("#D32F2F", "Power (5 V)"), ("#F77F00", "3.3 V"), ("#555555", "GND"),
+           ("#1976D2", "Signal"), ("#F9A825", "I²C"), ("#7209B7", "ADC"), ("#2E7D32", "LED")]
 for i, (c, lbl) in enumerate(legends):
     x = 0.4 + i * 2.3
     ax.plot([x, x + 0.3], [7.68, 7.68], color=c, lw=2)
@@ -479,32 +600,52 @@ plt.close()
 # ---------------------------------------------------------------
 # 10. GANTT / COMPLETION CHART
 # ---------------------------------------------------------------
-fig, ax = plt.subplots(figsize=(10, 5))
-ax.set_xlim(0, 12); ax.set_ylim(0, 9); ax.axis("off")
+fig, ax = plt.subplots(figsize=(11, 5.5))
+ax.set_xlim(-0.2, 12.2); ax.set_ylim(-0.5, 9.2); ax.axis("off")
 
 tasks = [
-    ("Literature Survey",     0,   1.5, "#4C6FAE"),
-    ("Requirement Analysis",  1.0, 2.0, "#4C6FAE"),
-    ("Hardware Procurement",  2.0, 2.5, "#7AA95C"),
-    ("Firmware Development",  3.0, 3.5, "#7AA95C"),
-    ("Sensor Calibration",    5.0, 2.0, "#7AA95C"),
-    ("Frontend Dev (Next.js)", 4.0, 4.0, "#B23A48"),
-    ("API Integration",       7.0, 2.0, "#B23A48"),
-    ("Capacitor Android",     8.5, 2.0, "#B23A48"),
-    ("Testing & Calibration", 9.5, 1.5, "#CE8C2B"),
-    ("Report & Presentation", 10.5, 1.5, "#CE8C2B"),
+    # Phase 1 — Planning  (blue)
+    ("Literature Survey",       0.0, 1.5, "#4C6FAE"),
+    ("Requirement Analysis",    1.0, 2.0, "#4C6FAE"),
+    # Phase 2 — Software (Jun-Dec)  (red)
+    ("Frontend Dev (Next.js)",  2.0, 4.5, "#B23A48"),
+    ("AQI Engine & UI Logic",   3.0, 3.5, "#B23A48"),
+    ("API Integration",         4.0, 3.0, "#B23A48"),
+    # Phase 3 — Hardware (Jan onwards)  (green)
+    ("Hardware Procurement",    7.0, 1.0, "#7AA95C"),
+    ("Firmware Development",    7.0, 2.5, "#7AA95C"),
+    ("Sensor Calibration",      8.0, 1.5, "#7AA95C"),
+    # Phase 4 — Android & Wrap-up  (orange)
+    ("Capacitor Android",       7.5, 2.0, "#CE8C2B"),
+    ("Testing & Calibration",   9.5, 1.5, "#CE8C2B"),
+    ("Report & Presentation",  10.5, 1.5, "#CE8C2B"),
 ]
 for i, (t, st, dur, col) in enumerate(tasks):
-    y = 8 - i * 0.7
-    ax.add_patch(patches.Rectangle((st, y - 0.3), dur, 0.55, facecolor=col, edgecolor=PRIMARY, lw=1))
-    ax.text(-0.2, y, t, ha="right", va="center", fontsize=9)
+    y = 8 - i * 0.65
+    ax.add_patch(patches.Rectangle((st, y - 0.27), dur, 0.5, facecolor=col, edgecolor=PRIMARY, lw=1))
+    ax.text(-0.25, y, t, ha="right", va="center", fontsize=9)
 
 # month labels
 for m in range(13):
     ax.axvline(m, color="#ddd", lw=0.5)
 months = ["Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec", "Jan", "Feb", "Mar", "Apr", "May"]
 for i, mo in enumerate(months):
-    ax.text(i + 0.5, 8.6, mo, ha="center", fontsize=9, fontweight="bold")
+    ax.text(i + 0.5, 8.7, mo, ha="center", fontsize=9, fontweight="bold")
+
+# phase divider — software (≤Dec) | hardware (≥Jan)
+ax.axvline(7, color="#1d3557", lw=1.4, linestyle="--", alpha=0.7)
+ax.text(3.5, 0.0, "← Software phase  (Jun – Dec)", ha="center",
+        fontsize=10, fontweight="bold", color="#B23A48", style="italic")
+ax.text(9.5, 0.0, "Hardware + Android  (Jan – May) →", ha="center",
+        fontsize=10, fontweight="bold", color="#7AA95C", style="italic")
+
+# legend swatches
+legend_items = [("Planning", "#4C6FAE"), ("Software", "#B23A48"),
+                ("Hardware", "#7AA95C"), ("Android & Wrap-up", "#CE8C2B")]
+for j, (lab, col) in enumerate(legend_items):
+    lx = 0.2 + j * 2.6
+    ax.add_patch(patches.Rectangle((lx, -0.45), 0.3, 0.22, facecolor=col, edgecolor=PRIMARY, lw=0.8))
+    ax.text(lx + 0.4, -0.35, lab, fontsize=8.5, va="center")
 
 ax.set_title("Fig. 10.1  Overall Completion Chart (2025-26)", fontsize=12, pad=14, fontweight="bold")
 plt.savefig(f"{OUT}/gantt.png", dpi=180, bbox_inches="tight", facecolor="white")

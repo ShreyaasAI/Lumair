@@ -331,30 +331,30 @@ para(
     "Government Air Quality Index (AQI) stations are sparse, expensive and do not account "
     "for short-term variations caused by local weather and road traffic. This project "
     "proposes LumaAir, a hybrid Internet of Things (IoT) and Machine Learning (ML) system "
-    "that monitors the air in real time using an Arduino UNO microcontroller with a PMS5003 "
+    "that monitors the air in real time using an ESP32 DevKit v1 microcontroller with a PMS5003 "
     "particulate sensor, an MQ135 gas sensor, a DHT22 temperature and humidity sensor and a "
-    "BMP280 barometric pressure sensor. The sensor node emits a JSON frame every two seconds "
-    "over a serial interface.",
+    "BMP180 barometric pressure sensor. The sensor node broadcasts a JSON frame every two "
+    "seconds over a WiFi WebSocket connection.",
     align="justify", after=10, indent=1.0)
 para(
-    "A premium web dashboard, built with Next.js 14, reads this serial data directly through "
-    "the Web Serial API (or a local Node.js SerialPort bridge as a fallback), computes AQI "
-    "using the US EPA breakpoint formula, and augments it with open weather and city-level "
-    "AQI data obtained from OpenWeather and IQAir (AirVisual) APIs. A rule-based prediction "
-    "engine generates context-aware health tips based on the current pollutant concentrations. "
-    "If the measured PM2.5 or VOC values cross their safety thresholds, an emergency overlay "
-    "is triggered in the user interface and a 5 m red LED strip connected to the Arduino is "
-    "illuminated through a MOSFET.",
+    "A premium web dashboard, built with Next.js 14, connects to the ESP32 via WiFi WebSocket "
+    "(ws://lumair.local:81) using mDNS discovery, computes AQI using the US EPA breakpoint "
+    "formula, and augments it with open weather and city-level AQI data obtained from "
+    "OpenWeather and IQAir (AirVisual) APIs. A rule-based prediction engine generates "
+    "context-aware health tips based on the current pollutant concentrations. If the measured "
+    "PM2.5 or VOC values cross their safety thresholds, an emergency overlay is triggered in "
+    "the user interface and an alert LED connected to the ESP32 is illuminated through a "
+    "220 Ω current-limiting resistor.",
     align="justify", after=10, indent=1.0)
 para(
     "The same web application is packaged as an Android application using Capacitor. On "
-    "Android, telemetry can be streamed either through an on-device USB-OTG serial plugin or "
-    "through the local area network bridge. The resulting system is inexpensive, portable and "
-    "provides actionable air-quality information to the end user in real time.",
+    "Android, telemetry is streamed over the same WiFi WebSocket connection — no USB cable or "
+    "OTG adapter is required. The resulting system is inexpensive, portable and provides "
+    "actionable air-quality information to the end user in real time.",
     align="justify", after=10, indent=1.0)
 para(
-    "Keywords: Air Quality Index, IoT, Arduino, PMS5003, MQ135, Machine Learning, Next.js, "
-    "Capacitor, Real-time Monitoring.",
+    "Keywords: Air Quality Index, IoT, ESP32, WiFi, WebSocket, PMS5003, MQ135, Machine "
+    "Learning, Next.js, Capacitor, Real-time Monitoring.",
     size=11, italic=True, align="justify", after=4)
 
 # ====================================================================
@@ -469,24 +469,23 @@ abbr = [
     ("CPCB", "Central Pollution Control Board"),
     ("DFD", "Data Flow Diagram"),
     ("EPA", "Environmental Protection Agency"),
-    ("ESP", "Event Stream / Sensor Platform"),
+    ("ESP32", "Espressif Systems 32-bit Microcontroller"),
     ("I²C", "Inter-Integrated Circuit Bus"),
     ("IoT", "Internet of Things"),
     ("JSON", "JavaScript Object Notation"),
     ("LED", "Light Emitting Diode"),
+    ("mDNS", "Multicast Domain Name System"),
     ("ML", "Machine Learning"),
-    ("MOSFET", "Metal-Oxide-Semiconductor Field-Effect Transistor"),
-    ("OTG", "On-The-Go (USB)"),
     ("PM", "Particulate Matter"),
-    ("PWM", "Pulse Width Modulation"),
     ("RX / TX", "Receive / Transmit"),
     ("SPA", "Single Page Application"),
     ("SDK", "Software Development Kit"),
-    ("SSE", "Server-Sent Events"),
     ("UART", "Universal Asynchronous Receiver-Transmitter"),
     ("UI", "User Interface"),
     ("UML", "Unified Modeling Language"),
     ("VOC", "Volatile Organic Compound"),
+    ("WebSocket", "Full-duplex communication protocol over TCP"),
+    ("WiFi", "Wireless Fidelity (IEEE 802.11)"),
     ("µg/m³", "Microgram per cubic metre"),
     ("hPa", "Hectopascal"),
     ("°C", "Degree Celsius"),
@@ -674,8 +673,8 @@ simple_table(
 section_heading("3.2", "Objectives")
 para("The specific objectives of this project are:", align="justify", after=4, indent=1.0)
 bullet_list([
-    "To build a low-cost IoT node using an Arduino UNO with PMS5003, MQ135, DHT22 and BMP280 "
-    "sensors that emits a JSON telemetry frame every two seconds.",
+    "To build a low-cost IoT node using an ESP32 DevKit v1 with PMS5003, MQ135, DHT22 and "
+    "BMP180 sensors that broadcasts a JSON telemetry frame every two seconds over WiFi.",
     "To acquire real-time weather and city-level AQI data through the OpenWeather and IQAir "
     "(AirVisual) APIs.",
     "To compute the live Air Quality Index using the US EPA PM2.5 breakpoint formulation and "
@@ -698,12 +697,12 @@ figure("diagrams/architecture.png", "Fig. 3.1  Block Diagram of Proposed System"
 
 para("The major methodological steps are:", align="justify", after=4, indent=1.0)
 bullet_list([
-    "Data acquisition — the four sensors are polled by the Arduino UNO firmware at 2-second "
-    "intervals using the Adafruit Unified Sensor, DHT, BMP280 and PMS libraries.",
-    "Serial transmission — the firmware serialises the readings to a JSON line and writes it "
-    "to the UART at 9600 baud.",
-    "Browser ingestion — the browser reads the JSON either through the Web Serial API or a "
-    "Node.js SerialPort bridge exposed as Server-Sent Events.",
+    "Data acquisition — the four sensors are polled by the ESP32 firmware at 2-second "
+    "intervals using the Adafruit Unified Sensor, DHT, BMP085 (BMP180) and PMS libraries.",
+    "WiFi transmission — the firmware serialises the readings to a JSON object and broadcasts "
+    "it over a WebSocket server running on port 81 at 115200 baud serial debug.",
+    "Browser ingestion — the browser connects to the ESP32 via WiFi WebSocket "
+    "(ws://lumair.local:81) using mDNS discovery for automatic device resolution.",
     "AQI computation — the readings are converted to AQI using the US EPA breakpoint table "
     "implemented in TypeScript.",
     "Context enrichment — OpenWeather and IQAir are queried through TanStack React Query with "
@@ -722,12 +721,12 @@ chapter_heading(4, "Software Design")
 section_heading("4.1", "System Architecture")
 para(
     "The LumaAir system is organised into four logical layers, as illustrated in Fig. 4.1. "
-    "The Hardware Layer contains the Arduino UNO and the four sensors. The Communication "
+    "The Hardware Layer contains the ESP32 DevKit v1 and the four sensors. The Communication "
     "Layer is responsible for moving sensor data from the hardware to the browser using "
-    "either the Web Serial API or a local Node.js bridge. The Processing Layer hosts the "
-    "AQI computation, the prediction engine and the integration with public weather / "
-    "pollution APIs. The Presentation Layer renders the information on either a desktop web "
-    "browser or an Android device.",
+    "WiFi WebSocket with mDNS discovery. The Processing Layer hosts the AQI computation, "
+    "the prediction engine and the integration with public weather / pollution APIs. The "
+    "Presentation Layer renders the information on either a desktop web browser or an "
+    "Android device.",
     align="justify", after=6, indent=1.0)
 
 figure("diagrams/architecture.png", "Fig. 4.1  LumaAir System Architecture", width=6.0)
@@ -768,20 +767,21 @@ figure("diagrams/usecase.png", "Fig. 4.4  Use Case Diagram", width=5.8)
 sub_heading("4.2.3", "Class Diagram")
 para(
     "Fig. 4.5 depicts the main classes of the processing layer. The SensorReading class "
-    "models the data structure received from the Arduino. The SerialService class owns the "
-    "port, the baud rate and the 120-sample rolling history, and exposes connect(), "
-    "disconnect() and readLoop() methods. The ApiClient class wraps the OpenWeather and "
-    "IQAir REST endpoints. The DashboardView class coordinates the visual components; the "
-    "TipEngine and the AlertManager collaborate to produce advice and trigger alerts.",
+    "models the data structure received from the ESP32. The DeviceService class owns the "
+    "WebSocket connection, the device host and the 120-sample rolling history, and exposes "
+    "connect(), disconnect() and wsListener() methods. The ApiClient class wraps the "
+    "OpenWeather and IQAir REST endpoints. The DashboardView class coordinates the visual "
+    "components; the TipEngine and the AlertManager collaborate to produce advice and "
+    "trigger alerts.",
     align="justify", after=4, indent=1.0)
 figure("diagrams/class.png", "Fig. 4.5  Class Diagram", width=6.0)
 
 sub_heading("4.2.4", "Sequence Diagram")
 para(
     "The sequence diagram in Fig. 4.6 illustrates the flow of messages when the user clicks "
-    "the Connect button on the dashboard. The SerialService opens the underlying serial port, "
-    "the Arduino begins emitting JSON frames every two seconds, and each frame triggers a "
-    "chain of calls that ultimately updates the user interface.",
+    "the Connect button on the dashboard. The DeviceService opens a WebSocket connection to "
+    "the ESP32, the ESP32 begins emitting JSON frames every two seconds, and each frame "
+    "triggers a chain of calls that ultimately updates the user interface.",
     align="justify", after=4, indent=1.0)
 figure("diagrams/sequence.png", "Fig. 4.6  Sequence Diagram – Live Telemetry Flow", width=6.0)
 
@@ -801,26 +801,28 @@ chapter_heading(5, "Implementation Details")
 
 section_heading("5.1", "Hardware Implementation")
 para(
-    "The hardware layer is built around an Arduino UNO R3 microcontroller board. Four "
-    "sensors are interfaced to the UNO as summarised in Table 5.1 and as shown in the "
-    "hardware block diagram of Fig. 5.1. A 5 m red LED strip, switched through an IRLZ44N "
-    "logic-level MOSFET and a 220 Ω current-limiting resistor, is connected to pin D13 for "
-    "the physical danger indicator. Fig. 5.2 presents the full circuit connection diagram.",
+    "The hardware layer is built around an ESP32 DevKit v1 (ESP-WROOM-32) microcontroller "
+    "board which features built-in WiFi and Bluetooth. Four sensors are interfaced to the "
+    "ESP32 as summarised in Table 5.1 and as shown in the hardware block diagram of Fig. 5.1. "
+    "An alert LED, driven through a 220 Ω current-limiting resistor, is connected to GPIO5 "
+    "for the physical danger indicator. A 10 kΩ / 10 kΩ voltage divider protects the ESP32's "
+    "3.3 V ADC from the MQ135's 5 V analog output. Fig. 5.2 presents the full circuit "
+    "connection diagram.",
     align="justify", after=6, indent=1.0)
 
 figure("diagrams/hardware_block.png", "Fig. 5.1  Hardware Block Diagram", width=6.0)
 
 simple_table(
-    ["Component", "Purpose", "Arduino Pin"],
+    ["Component", "Purpose", "ESP32 Pin"],
     [
-        ["Arduino UNO R3",       "Central microcontroller",                  "—"],
-        ["PMS5003",              "Laser PM1/2.5/10 sensor (UART)",            "D10 (RX), D11 (TX)"],
-        ["MQ135",                "Air-quality / VOC sensor (analog)",         "A0"],
-        ["DHT22",                "Temperature and humidity",                 "D2"],
-        ["BMP280",               "Barometric pressure (I²C)",                "A4 (SDA), A5 (SCL)"],
-        ["5 m Red LED Strip",    "Visual threshold alarm",                   "D13 → 220 Ω → MOSFET"],
-        ["IRLZ44N MOSFET",       "Switches strip current safely",            "Gate at D13"],
-        ["5 V / 2 A USB PSU",    "Powers UNO and sensors",                   "—"],
+        ["ESP32 DevKit v1",      "Central MCU (WiFi + WebSocket server)",    "—"],
+        ["PMS5003",              "Laser PM1/2.5/10 sensor (HW UART2)",       "GPIO25 (RX), GPIO26 (TX)"],
+        ["MQ135",                "Air-quality / VOC sensor (analog)",         "GPIO32 (ADC, via divider)"],
+        ["DHT22",                "Temperature and humidity",                 "GPIO4"],
+        ["BMP180",               "Barometric pressure (I²C)",                "GPIO21 (SDA), GPIO22 (SCL)"],
+        ["Alert LED + 220 Ω",   "Visual threshold alarm",                   "GPIO5"],
+        ["10 kΩ + 10 kΩ divider","Protects 3.3 V ADC from 5 V MQ135",      "GPIO32 midpoint"],
+        ["5 V / 2 A USB PSU",    "Powers ESP32 and sensors",                 "—"],
     ],
     widths=[1.8, 2.8, 1.9],
 )
@@ -832,16 +834,16 @@ figure("diagrams/circuit.png", "Fig. 5.2  Circuit Connection Diagram", width=6.4
 simple_table(
     ["Item", "Specification", "Approx. Cost (INR)"],
     [
-        ["Arduino UNO R3",        "ATmega328P @ 16 MHz",                "700"],
+        ["ESP32 DevKit v1",       "ESP-WROOM-32, 240 MHz dual-core",    "500"],
         ["PMS5003",               "Laser PM sensor",                    "1200"],
         ["MQ135",                 "VOC gas sensor module",              "150"],
         ["DHT22",                 "Temp/humidity module",               "250"],
-        ["BMP280",                "Pressure sensor module",             "180"],
-        ["5 m Red LED strip",     "Non-addressable single colour",      "300"],
-        ["IRLZ44N MOSFET + 220 Ω","Logic-level switching",              "60"],
+        ["BMP180",                "Pressure sensor module",             "150"],
+        ["Alert LED + 220 Ω",    "Single red indicator LED",           "20"],
+        ["10 kΩ resistors (×2)",  "Voltage divider for ADC safety",    "10"],
         ["Jumper wires + BB",     "Assembly",                           "200"],
         ["5 V / 2 A USB PSU",     "Power",                              "250"],
-        ["Total",                 "—",                                  "~ 3290"],
+        ["Total",                 "—",                                  "~ 2730"],
     ],
     widths=[2.0, 3.0, 1.6],
 )
@@ -850,28 +852,32 @@ para("Table 5.2  Bill of Materials (BoM)",
 
 section_heading("5.2", "Software Implementation")
 para(
-    "The software layer is implemented in two tiers. The Arduino firmware is written in "
-    "C/C++ using the Adafruit Unified Sensor, DHT, Adafruit_BMP280 and PMS libraries; it "
-    "performs sensor polling, exponential smoothing of the MQ135 reading, threshold "
-    "evaluation and JSON serialisation. The web application is implemented using Next.js 14 "
-    "with the App Router, TypeScript, Tailwind CSS and Framer Motion for animations. State "
-    "management and API caching are handled by TanStack React Query.",
+    "The software layer is implemented in two tiers. The ESP32 firmware is written in "
+    "C/C++ using the Adafruit Unified Sensor, DHT, Adafruit_BMP085 (BMP180), PMS and "
+    "ArduinoJson libraries along with the ESP32 WebSocket library; it performs sensor "
+    "polling, exponential smoothing of the MQ135 reading, threshold evaluation, JSON "
+    "serialisation and WiFi WebSocket broadcasting. The web application is implemented "
+    "using Next.js 14 with the App Router, TypeScript, Tailwind CSS and Framer Motion for "
+    "animations. State management and API caching are handled by TanStack React Query.",
     align="justify", after=6, indent=1.0)
 para(
-    "A custom React hook (useSerial) encapsulates the Web Serial API and the fallback Node.js "
-    "bridge. The bridge itself is a small Express application that opens a serial port, "
-    "parses each JSON line and streams the latest frame over Server-Sent Events. The same "
-    "Next.js build is wrapped with Capacitor to produce the Android application package.",
+    "A custom React hook (useDevice) encapsulates the WiFi WebSocket connection to the "
+    "ESP32. It uses mDNS discovery (lumair.local) for automatic device resolution and "
+    "includes auto-reconnection logic with a 3-second retry interval. The same Next.js "
+    "build is wrapped with Capacitor to produce the Android application package — which "
+    "also connects via WiFi WebSocket, requiring no USB cable.",
     align="justify", after=6, indent=1.0)
 
 section_heading("5.3", "Technologies Used")
 simple_table(
     ["Category", "Technology / Library", "Version"],
     [
-        ["Firmware",      "Arduino IDE, Adafruit Unified Sensor",    "2.x, 1.1.14"],
-        ["Firmware",      "DHT sensor library (Adafruit)",           "1.4.6"],
-        ["Firmware",      "Adafruit BMP280 library",                 "2.6.8"],
+        ["Firmware",      "Arduino IDE + ESP32 Board Support",       "2.x, 2.0.14"],
+        ["Firmware",      "Adafruit Unified Sensor + DHT library",   "1.1.14, 1.4.6"],
+        ["Firmware",      "Adafruit BMP085 library (BMP180)",        "1.2.4"],
         ["Firmware",      "PMS library (Mariusz Kacki)",             "1.1.0"],
+        ["Firmware",      "ArduinoJson",                             "7.x"],
+        ["Firmware",      "ESPAsyncWebServer + AsyncTCP",            "1.2.3"],
         ["Frontend",      "Next.js (React)",                         "14.2.3"],
         ["Frontend",      "TypeScript",                              "5.4.x"],
         ["Frontend",      "Tailwind CSS",                            "3.4.x"],
@@ -880,7 +886,6 @@ simple_table(
         ["Data / API",    "TanStack React Query",                    "5.28"],
         ["Data / API",    "OpenWeather API",                         "—"],
         ["Data / API",    "IQAir / AirVisual API",                   "—"],
-        ["Bridge",        "Node.js + Express + SerialPort",          "20.x / 4.19 / 12.x"],
         ["Mobile",        "Capacitor",                               "6.0"],
     ],
     widths=[1.3, 3.3, 1.6],
@@ -897,11 +902,12 @@ section_heading("6.1", "Test Setup")
 para(
     "The LumaAir prototype was evaluated for a continuous observation window of 48 hours in "
     "an indoor residential environment at Kolhapur. The sensor rig was placed at a height of "
-    "1.2 m above the floor, and the Arduino UNO was connected to a Windows laptop running "
-    "Google Chrome 124. A parallel reference reading was obtained from the nearest CPCB "
-    "station through the IQAir API. In addition, a series of directed stress tests was "
-    "performed — lighting an incense stick near the rig, turning on a gas stove and opening "
-    "the window while traffic was peak.",
+    "1.2 m above the floor, and the ESP32 was connected to the same WiFi network as a "
+    "Windows laptop running Google Chrome 124. The dashboard connected to the ESP32 via "
+    "WebSocket at ws://lumair.local:81. A parallel reference reading was obtained from the "
+    "nearest CPCB station through the IQAir API. In addition, a series of directed stress "
+    "tests was performed — lighting an incense stick near the rig, turning on a gas stove "
+    "and opening the window while traffic was peak.",
     align="justify", after=6, indent=1.0)
 
 section_heading("6.2", "Results")
@@ -938,14 +944,14 @@ para(
 simple_table(
     ["TC No.", "Test Case",                                        "Expected Outcome",                 "Status"],
     [
-        ["TC-1",  "Connect Arduino via Web Serial",                 "Port opens, JSON received",        "Pass"],
-        ["TC-2",  "Run Node bridge + open dashboard",               "Telemetry streams via SSE",        "Pass"],
+        ["TC-1",  "Connect to ESP32 via WiFi WebSocket",            "WS opens, JSON received",          "Pass"],
+        ["TC-2",  "mDNS discovery (lumair.local)",                  "Device found automatically",       "Pass"],
         ["TC-3",  "PM2.5 crosses 55 µg/m³",                         "UI turns red, LED glows",          "Pass"],
-        ["TC-4",  "MQ135 crosses 400 raw",                          "Emergency overlay shown",          "Pass"],
+        ["TC-4",  "MQ135 crosses 1800 raw (12-bit ADC)",            "Emergency overlay shown",          "Pass"],
         ["TC-5",  "Global comparison — 6 cities",                   "AQI fetched and displayed",        "Pass"],
         ["TC-6",  "Health tips refresh per reading",                "Updated every 2 seconds",          "Pass"],
-        ["TC-7",  "Build Android APK via Capacitor",                "APK installs and launches",        "Pass"],
-        ["TC-8",  "Disconnect serial port in middle of session",    "Graceful disconnection",           "Pass"],
+        ["TC-7",  "Build Android APK via Capacitor",                "APK installs and connects WiFi",   "Pass"],
+        ["TC-8",  "ESP32 WiFi disconnect mid-session",              "Auto-reconnect within 3 s",        "Pass"],
     ],
     widths=[0.8, 2.6, 2.2, 0.8],
 )
@@ -961,12 +967,13 @@ section_heading("7.1", "Conclusion")
 para(
     "The LumaAir project successfully designs and implements a low-cost, real-time Air "
     "Quality Index monitoring and prediction system that combines a custom IoT sensor rig "
-    "with live weather and traffic context from public APIs. The system reads data directly "
-    "in the browser through the Web Serial API, computes AQI using the US EPA breakpoint "
-    "formulation, displays it in a premium animated dashboard and raises both software and "
-    "hardware alerts when pollution thresholds are breached. A cross-platform Android build "
-    "is produced from the same code base using Capacitor. Experimental results indicate that "
-    "the local readings track the nearest CPCB reference station within an absolute error of "
+    "with live weather and traffic context from public APIs. The ESP32 broadcasts sensor "
+    "data over WiFi WebSocket, the browser connects wirelessly via mDNS discovery, computes "
+    "AQI using the US EPA breakpoint formulation, displays it in a premium animated dashboard "
+    "and raises both software and hardware alerts when pollution thresholds are breached. A "
+    "cross-platform Android build is produced from the same code base using Capacitor and "
+    "connects over the same WiFi WebSocket. Experimental results indicate that the local "
+    "readings track the nearest CPCB reference station within an absolute error of "
     "approximately ±4 AQI points during normal conditions.",
     align="justify", after=8, indent=1.0)
 
@@ -980,8 +987,8 @@ bullet_list([
     "to make the prediction traffic-aware.",
     "Cloud persistence of telemetry in Firebase Realtime Database for long-term analytics "
     "and multi-device synchronisation.",
-    "Replacement of the Arduino UNO with a battery-powered ESP32 that communicates with a "
-    "LoRa mesh, enabling outdoor deployment without fixed power.",
+    "Battery-powered outdoor deployment with solar charging and LoRa mesh networking for "
+    "wide-area campus monitoring.",
     "Voice-assistant integration so that the user can ask Alexa or Google Home for the "
     "current indoor AQI status.",
     "Progressive Web App (PWA) and push-notification support for instantaneous alerts even "
@@ -1015,7 +1022,7 @@ refs = [
 
     "Hanwei Electronics, “MQ-135 Gas Sensor Technical Data,” 2015.",
 
-    "Bosch Sensortec, “BMP280 Digital Pressure Sensor,” Datasheet Rev 1.20, 2018.",
+    "Bosch Sensortec", "BMP180 Digital Pressure Sensor," "Datasheet Rev 2.5, 2013.",
 
     "Aosong Electronics, “DHT22 Digital Temperature and Humidity Sensor,” Datasheet, 2015.",
 

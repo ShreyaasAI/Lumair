@@ -1,13 +1,13 @@
 "use client";
 
 import { motion, useScroll, useTransform } from "framer-motion";
-import { Activity, Cpu, Globe2, HeartPulse, LayoutDashboard } from "lucide-react";
+import { Activity, Cpu, Globe2, HeartPulse, LayoutDashboard, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
 interface NavItem {
   id: string;
   label: string;
-  icon: React.ComponentType<{ size?: number; className?: string }>;
+  icon: LucideIcon;
 }
 
 const ITEMS: NavItem[] = [

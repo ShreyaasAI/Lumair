@@ -4,13 +4,12 @@ const config: CapacitorConfig = {
   appId: "io.lumair.app",
   appName: "Lumair",
   webDir: "out",
-  bundledWebRuntime: false,
   server: {
-    androidScheme: "https",
-    cleartext: false,
+    androidScheme: "http",
+    cleartext: true,
   },
   android: {
-    allowMixedContent: false,
+    allowMixedContent: true,
     backgroundColor: "#05070A",
   },
   plugins: {
