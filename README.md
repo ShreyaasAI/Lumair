@@ -170,10 +170,10 @@ npm run android:build
 Because the Android app talks to the ESP32 over WebSocket, **no USB-OTG
 plugin is needed** — just make sure the phone is on the same Wi-Fi as the
 ESP32. If mDNS doesn't resolve `lumair.local` on Android, edit the device
-host on the Hardware card to the ESP32's IP address.
+host on the Hardware card to the ESP32's IP address
 
 For HTTP cleartext on Android 9+, `android/app/src/main/res/xml/network_security_config.xml`
-is preconfigured to allow LAN traffic.
+is preconfigured to allow LAN traffic
 
 ---
 
